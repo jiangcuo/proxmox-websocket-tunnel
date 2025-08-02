@@ -1,4 +1,5 @@
 include /usr/share/dpkg/default.mk
+include /usr/share/rustc/architecture.mk
 
 PACKAGE := proxmox-websocket-tunnel
 ARCH := $(DEB_HOST_ARCH)
@@ -13,7 +14,7 @@ all: check
 
 .PHONY: check
 check:
-	cargo test --all-features
+	cargo test --all-features --target $(DEB_HOST_RUST_TYPE)
 
 .PHONY: dinstall
 dinstall: deb
@@ -29,7 +30,6 @@ $(BUILDDIR):
 	    --directory "$@.tmp" \
 	    "$(PACKAGE)" \
 	    "$(DEB_VERSION_UPSTREAM)"
-	echo system >$@.tmp/rust-toolchain
 	cd $@.tmp; rm -f Cargo.lock debian/watch
 	find $@.tmp/debian -name '*.hint' -delete
 	cp --remove-destination $@.tmp/debian/control debian/control
@@ -47,7 +47,7 @@ $(DSC): $(BUILDDIR)
 .PHONY: deb
 deb: $(DEB)
 $(DEB): $(BUILDDIR)
-	cd $(BUILDDIR); dpkg-buildpackage -b -uc -us
+	cd $(BUILDDIR); dpkg-buildpackage -b -uc -us -a$(ARCH)
 	lintian $(DEB)
 
 .PHONY: clean
